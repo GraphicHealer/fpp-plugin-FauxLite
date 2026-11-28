@@ -169,6 +169,23 @@ def send_command(cfg, command):
     return True
 
 
+def sync_sign_time(cfg):
+    """POST /api/time {} — the firmware pushes its NTP-synced clock to
+    the sign's RTC via the global <TC...> command. The countdown timer
+    and <FT>/<FD> all read that RTC, so a drifted sign lands ~40s off.
+    Best-effort: failure logs and callers carry on."""
+    try:
+        url = base_url(cfg)
+    except ValueError as e:
+        log("time sync skipped: %s" % e)
+        return False
+    status, _, err = http_json("POST", url + "/api/time", {})
+    if status != 200:
+        log("time sync failed (%s)" % (err or status))
+        return False
+    return True
+
+
 def run_page(cfg, page):
     """Run a page. <RPx> is a standalone command: it must go over the
     wire on its own — appended to a page write it becomes literal text
@@ -353,6 +370,7 @@ def countdown(cfg, args):
         log("countdown: %d days out is too far" % days)
         return 1
 
+    sync_sign_time(cfg)
     end_page = page_letter(args.end_page, PAGES_MSG, default="C")
     if not send_command(cfg, "<V%04d%02d%02d%s>"
                       % (days, hours, minutes, end_page)):
@@ -566,10 +584,12 @@ def stop_action(cfg):
     if action == "blank":
         return blank(cfg, page)
     if action == "time":
+        sync_sign_time(cfg)
         if not send_command(cfg, "<P%s><FT>" % page):
             return False
         return run_page(cfg, page)
     if action == "date":
+        sync_sign_time(cfg)
         if not send_command(cfg, "<P%s><FD>" % page):
             return False
         return run_page(cfg, page)
@@ -597,7 +617,10 @@ def handle_media(cfg, data):
     if etype in ("", "pause", "event"):
         return 0
     pages = np_pages(cfg)
-    fields = np_field_map(cfg, data, [p.get("text", "") for p in pages])
+    texts = [p.get("text", "") for p in pages]
+    if any("{time" in t or "{date" in t for t in texts):
+        sync_sign_time(cfg)
+    fields = np_field_map(cfg, data, texts)
     rendered = [(p, render_template(p["text"], fields)) for p in pages]
 
     if pages[0].get("legacy"):
@@ -808,11 +831,13 @@ def main(argv):
 
     if args.action == "time":
         page = page_letter(args.page, PAGES_MSG, default="C")
+        sync_sign_time(cfg)
         ok = send_command(cfg, "<P%s><FT>" % page) and run_page(cfg, page)
         return 0 if ok else 1
 
     if args.action == "date":
         page = page_letter(args.page, PAGES_MSG, default="C")
+        sync_sign_time(cfg)
         ok = send_command(cfg, "<P%s><FD>" % page) and run_page(cfg, page)
         return 0 if ok else 1
 

@@ -133,6 +133,7 @@ function fpppluginFauxLiteBlank() {
 function fpppluginFauxLiteTime() {
     $in = _fauxliteBody();
     $page = fauxlite_page(isset($in['page']) ? $in['page'] : 'C');
+    fauxlite_time_sync(fauxlite_cfg());
     list($ok, $d) = fauxlite_send(fauxlite_cfg(), '<P' . $page . '><FT>');
     if ($ok) list($ok, $d) = fauxlite_send(fauxlite_cfg(), '<RP' . $page . '>');
     return _fauxliteSendResult($ok, $d);
@@ -142,6 +143,7 @@ function fpppluginFauxLiteTime() {
 function fpppluginFauxLiteDate() {
     $in = _fauxliteBody();
     $page = fauxlite_page(isset($in['page']) ? $in['page'] : 'C');
+    fauxlite_time_sync(fauxlite_cfg());
     list($ok, $d) = fauxlite_send(fauxlite_cfg(), '<P' . $page . '><FD>');
     if ($ok) list($ok, $d) = fauxlite_send(fauxlite_cfg(), '<RP' . $page . '>');
     return _fauxliteSendResult($ok, $d);

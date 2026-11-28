@@ -113,6 +113,14 @@ Pro-Lite spelling:
 - New firmware endpoints not yet exposed by the plugin:
   `/api/graphics` GET/POST (user graphic blocks `<Gx>data`/`<DGx>`),
   `/api/wipe-sign` (`<D*>` + re-upload graphics — emergency only).
+- `POST /api/time` (new firmware) sets the sign's RTC — `{}` syncs
+  from the ESP32's NTP; `{"time":"<epoch>"}` or a civil string sets a
+  specific time. It emits `<TCCYYMMDDWhhmmssH>` — the protocol's only
+  global command, sent WITHOUT the `<IDxx>` wrapper. `sync_sign_time()`
+  / `fauxlite_time_sync()` call it before countdown (the `<V...>` timer
+  runs on the sign RTC — a drifted clock lands ~40s off), the time/date
+  commands + stop actions, and media events whose rows use
+  `{time}`/`{date}`.
 - `<FZ>` "Link Page" is listed in the Tru-Color II doc's function
   table but its operand syntax is undocumented — do NOT emit it
   without hardware verification.

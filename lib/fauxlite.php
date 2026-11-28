@@ -101,6 +101,17 @@ function fauxlite_send($cfg, $command) {
     return array(true, 'sent');
 }
 
+/** Ask the firmware to push its NTP-synced clock to the sign's RTC
+ * (the global <TC...> command). The countdown timer and <FT>/<FD> read
+ * that RTC — a drifted sign lands ~40s off. Best-effort, like the
+ * Python sync_sign_time(): failures don't block the caller. */
+function fauxlite_time_sync($cfg) {
+    $base = fauxlite_base($cfg);
+    if ($base === null) return false;
+    list($code) = fauxlite_http('POST', $base . '/api/time', array());
+    return $code === 200;
+}
+
 function fauxlite_sanitize($text) {
     $t = preg_replace('/[\x00-\x1f\x7f<>]/', '', (string)$text);
     $t = preg_replace('/[^\x20-\x7e]/', '', $t);
