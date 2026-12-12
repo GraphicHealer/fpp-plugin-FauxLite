@@ -41,7 +41,10 @@ Python + PHP — zero deps (FPP images ship python3 and php-curl).
 - `scripts/{fpp_install,fpp_uninstall}.sh` — chmod + config/plugindata
   cleanup + `setSetting restartFlag 1` (required while versions[] covers
   pre-10 FPP, which can't hot-load/unload; droppable on an FPP10-only
-  branch).
+  branch). Uninstall MUST keep `config/plugin.<name>` + plugindata when
+  `FPP_PLUGIN_REINSTALL=1` — FPP runs uninstall+install on core
+  upgrades/reinstalls and the config file is user data (it rides FPP's
+  JSON backup).
 - `pluginInfo.json` — strict JSON; `repoName` = repo dir name.
 
 ## FPP callback contract (verified in fpp src/Plugins.cpp)
